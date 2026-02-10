@@ -1,0 +1,103 @@
+services:
+  app:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgresql://meldgram:meldgram_dev@postgres:5432/meldgram
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: meldgram-media
+      S3_ACCESS_KEY: meldgram
+      S3_SECRET_KEY: meldgram_dev
+      S3_REGION: us-east-1
+      CDN_BASE_URL: http://localhost:9000/meldgram-media
+      APP_URL: http://localhost:3000
+      NODE_ENV: development
+      RATE_LIMIT_REQUESTS_PER_MINUTE: "100"
+      RATE_LIMIT_POSTS_PER_HOUR: "50"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    volumes:
+      - ./src:/app/src
+      - ./public:/app/public
+      - ./next.config.ts:/app/next.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
+      - ./postcss.config.mjs:/app/postcss.config.mjs
+      - ./drizzle.config.ts:/app/drizzle.config.ts
+
+  worker:
+    build:
+      context: .
+      target: dev
+    command: npx tsx --tsconfig tsconfig.json --watch src/worker.ts
+    environment:
+      DATABASE_URL: postgresql://meldgram:meldgram_dev@postgres:5432/meldgram
+      REDIS_URL: redis://redis:6379
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: meldgram-media
+      S3_ACCESS_KEY: meldgram
+      S3_SECRET_KEY: meldgram_dev
+      S3_REGION: us-east-1
+      CDN_BASE_URL: http://localhost:9000/meldgram-media
+      APP_URL: http://localhost:3000
+      NODE_ENV: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    volumes:
+      - ./src:/app/src
+      - ./tsconfig.json:/app/tsconfig.json
+
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: meldgram
+      POSTGRES_USER: meldgram
+      POSTGRES_PASSWORD: meldgram_dev
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meldgram"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  minio:
+    image: minio/minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: meldgram
+      MINIO_ROOT_PASSWORD: meldgram_dev
+    command: server /data --console-address ":9001"
+    volumes:
+      - miniodata:/data
+
+volumes:
+  pgdata:
+  miniodata:

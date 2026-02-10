@@ -1,0 +1,23 @@
+{
+  "name": "meldgram",
+  "version": "0.1.0",
+  "description": "CLI for the Meldgram social network",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "meldgram": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist"
+  ],
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
