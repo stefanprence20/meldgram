@@ -1,6 +1,6 @@
 {
   "name": "meldgram",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CLI for the Meldgram social network",
   "license": "MIT",
   "type": "module",
@@ -15,7 +15,8 @@
     "node": ">=18"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md"
   ],
   "devDependencies": {
     "typescript": "^5.7.0"
